@@ -3,9 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const rawBase =
-  process.env.VITE_BASE_PATH ||
-  (process.env.GITHUB_ACTIONS ? '/Widget-Hub/' : '/');
+const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 export default defineConfig({

@@ -4,6 +4,7 @@ import WidgetHubGrid from './components/WidgetHubGrid';
 import DataBackupModal from './components/DataBackupModal';
 import { getWidgetById } from './core/widgetRegistry';
 import { setWidgetSummary, subscribeToStorage } from './core/db';
+import { consumePendingNativeWidgetRoute } from './core/nativeWidgetBridge';
 
 function readWidgetIdFromUrl() {
   if (typeof window === 'undefined') return null;
@@ -92,6 +93,26 @@ export default function App({ swCached = false }) {
       }
     });
   }, []);
+
+  // Handle deep-links from Android Home Screen AppWidget taps
+  useEffect(() => {
+    consumePendingNativeWidgetRoute().then((widgetId) => {
+      if (widgetId) {
+        navigateToWidget(widgetId);
+      }
+    });
+
+    const onNativeWidgetEvent = (event) => {
+      const widgetId = event?.detail?.widgetId || event?.widgetId;
+      if (widgetId) {
+        navigateToWidget(widgetId);
+      }
+    };
+    window.addEventListener('pocketvaultOpenWidget', onNativeWidgetEvent);
+    return () => {
+      window.removeEventListener('pocketvaultOpenWidget', onNativeWidgetEvent);
+    };
+  }, [navigateToWidget]);
 
   const handleInstallClick = async () => {
     if (!deferredPrompt || typeof deferredPrompt.prompt !== 'function') return;

@@ -1,4 +1,4 @@
-import { AlarmClock, FileText, Timer } from 'lucide-react';
+import { AlarmClock, FileText, StickyNote, Timer } from 'lucide-react';
 import TodoAlarmWidget, { TODO_DEFAULT_STATE } from '../widgets/TodoAlarmWidget';
 import FocusCadenceWidget, {
   FOCUS_DEFAULT_STATE,
@@ -6,6 +6,9 @@ import FocusCadenceWidget, {
 import QuickVaultNotesWidget, {
   NOTES_DEFAULT_STATE,
 } from '../widgets/QuickVaultNotesWidget';
+import DailyMemoWidget, {
+  DAILY_MEMO_DEFAULT_STATE,
+} from '../widgets/DailyMemoWidget';
 
 /*
  * DEVELOPER TEMPLATE — Register any new widget by appending this exact 6-line object:
@@ -109,6 +112,31 @@ export const WIDGET_REGISTRY = [
       return {
         badge: `${cards.length} ${cards.length === 1 ? 'Card' : 'Cards'}`,
         detail: pinned > 0 ? `${pinned} pinned` : 'IndexedDB vault',
+        highlight: false,
+      };
+    },
+  },
+  {
+    id: 'daily-memo',
+    code: '04',
+    title: 'Home Screen Memo',
+    subtitle:
+      'Line-by-line pinboard card synced directly to your Android Home Screen widget.',
+    category: 'Home Widget',
+    icon: StickyNote,
+    component: DailyMemoWidget,
+    defaultState: DAILY_MEMO_DEFAULT_STATE,
+    getSummary(state) {
+      const lines = Array.isArray(state?.lines) ? state.lines : [];
+      const ts = state?.updatedAt || Date.now();
+      const dateStr = new Date(ts).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+      return {
+        badge: `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`,
+        detail: dateStr,
         highlight: false,
       };
     },
