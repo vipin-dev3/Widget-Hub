@@ -1,0 +1,120 @@
+import { AlarmClock, FileText, Timer } from 'lucide-react';
+import TodoAlarmWidget, { TODO_DEFAULT_STATE } from '../widgets/TodoAlarmWidget';
+import FocusCadenceWidget, {
+  FOCUS_DEFAULT_STATE,
+} from '../widgets/FocusCadenceWidget';
+import QuickVaultNotesWidget, {
+  NOTES_DEFAULT_STATE,
+} from '../widgets/QuickVaultNotesWidget';
+
+/*
+ * DEVELOPER TEMPLATE — Register any new widget by appending this exact 6-line object:
+ * {
+ *   id: 'widget-slug',
+ *   title: 'Widget Title',
+ *   subtitle: 'Concise description shown on the Hub card.',
+ *   category: 'Category',
+ *   icon: LucideIconComponent,
+ *   component: YourWidgetComponent, // receives { widgetId, onUpdateSummary }
+ * }
+ */
+
+export const WIDGET_REGISTRY = [
+  {
+    id: 'todo-alarm',
+    code: '01',
+    title: 'Tasks & Alarms',
+    subtitle:
+      'Offline to-do list, 3-tier alerts, live countdowns, and Android Clock handoff.',
+    category: 'Productivity',
+    icon: AlarmClock,
+    component: TodoAlarmWidget,
+    defaultState: TODO_DEFAULT_STATE,
+    getSummary(state) {
+      const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
+      const openTasks = tasks.filter((t) => !t.completed);
+      const nextAlarmTask = openTasks
+        .filter((t) => t.alertMode && t.alertMode !== 'silent' && t.dueTime)
+        .sort((a, b) =>
+          `${a.dueDate || ''} ${a.dueTime}`.localeCompare(
+            `${b.dueDate || ''} ${b.dueTime}`
+          )
+        )[0];
+
+      if (openTasks.length === 0) {
+        return {
+          badge: '0 active',
+          detail: 'All tasks completed',
+          highlight: false,
+        };
+      }
+      return {
+        badge: `${openTasks.length} active`,
+        detail: nextAlarmTask
+          ? `Next: ${nextAlarmTask.dueTime}`
+          : 'Silent checklist',
+        highlight: Boolean(nextAlarmTask),
+      };
+    },
+  },
+  {
+    id: 'focus-timer',
+    code: '02',
+    title: 'Focus Cadence',
+    subtitle: 'Offline Pomodoro & deep-work interval timer with Web Audio chime.',
+    category: 'Time & Rhythm',
+    icon: Timer,
+    component: FocusCadenceWidget,
+    defaultState: FOCUS_DEFAULT_STATE,
+    getSummary(state) {
+      const isRunning = Boolean(state?.isRunning && state?.targetEndTime);
+      const rounds = Number(state?.completedRounds || 0);
+      if (isRunning) {
+        const leftSec = Math.max(
+          0,
+          Math.ceil((state.targetEndTime - Date.now()) / 1000)
+        );
+        const mins = Math.floor(leftSec / 60);
+        const secs = leftSec % 60;
+        return {
+          badge: `${String(mins).padStart(2, '0')}:${String(secs).padStart(
+            2,
+            '0'
+          )} Active`,
+          detail: state.sessionLabel || 'Focus running',
+          highlight: true,
+        };
+      }
+      const rem = Number(state?.remainingSeconds ?? 25 * 60);
+      const mins = Math.floor(rem / 60);
+      return {
+        badge: `${String(mins).padStart(2, '0')}:00 Ready`,
+        detail: `${rounds} ${rounds === 1 ? 'round' : 'rounds'} logged`,
+        highlight: false,
+      };
+    },
+  },
+  {
+    id: 'quick-vault-notes',
+    code: '03',
+    title: 'Quick Vault Notes',
+    subtitle: 'Scratchpad notes and interactive checklist cards persisted locally.',
+    category: 'Capture',
+    icon: FileText,
+    component: QuickVaultNotesWidget,
+    defaultState: NOTES_DEFAULT_STATE,
+    getSummary(state) {
+      const cards = Array.isArray(state?.cards) ? state.cards : [];
+      const pinned = cards.filter((c) => c.pinned).length;
+      return {
+        badge: `${cards.length} ${cards.length === 1 ? 'Card' : 'Cards'}`,
+        detail: pinned > 0 ? `${pinned} pinned` : 'IndexedDB vault',
+        highlight: false,
+      };
+    },
+  },
+];
+
+export function getWidgetById(widgetId) {
+  return WIDGET_REGISTRY.find((widget) => widget.id === widgetId) || null;
+}
