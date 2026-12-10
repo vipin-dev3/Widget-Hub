@@ -127,6 +127,28 @@ export const WIDGET_REGISTRY = [
     component: DailyMemoWidget,
     defaultState: DAILY_MEMO_DEFAULT_STATE,
     getSummary(state) {
+      if (state?.listsByDate) {
+        const d = new Date();
+        const todayKey = `${d.getFullYear()}-${String(
+          d.getMonth() + 1
+        ).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const d2 = new Date();
+        d2.setDate(d2.getDate() + 1);
+        const tomorrowKey = `${d2.getFullYear()}-${String(
+          d2.getMonth() + 1
+        ).padStart(2, '0')}-${String(d2.getDate()).padStart(2, '0')}`;
+        const todayItems = state.listsByDate[todayKey]?.items || [];
+        const tomorrowItems = state.listsByDate[tomorrowKey]?.items || [];
+        const pendingToday = todayItems.filter((i) => !i.done).length;
+        return {
+          badge: `${pendingToday} left today`,
+          detail:
+            tomorrowItems.length > 0
+              ? `${tomorrowItems.length} planned next day`
+              : 'Home widget synced',
+          highlight: tomorrowItems.length > 0,
+        };
+      }
       const lines = Array.isArray(state?.lines) ? state.lines : [];
       const ts = state?.updatedAt || Date.now();
       const dateStr = new Date(ts).toLocaleDateString('en-US', {

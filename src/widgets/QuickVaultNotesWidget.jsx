@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  CalendarPlus,
   Check,
   CheckSquare,
   Copy,
@@ -205,6 +206,35 @@ export default function QuickVaultNotesWidget({
     } catch {
       // Ignore clipboard error
     }
+  };
+
+  const createNextDayChecklistCard = (sourceCard) => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowShort = tomorrow.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+    });
+    const cleanBaseTitle = sourceCard.title.replace(/\s+—\s+[A-Z][a-z]{2}\s+\d{1,2}$/, '');
+    const nextCard = {
+      id: `card-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'checklist',
+      title: `${cleanBaseTitle} — ${tomorrowShort}`,
+      tag: sourceCard.tag || 'General',
+      pinned: true,
+      body: '',
+      items: (sourceCard.items || []).map((item, idx) => ({
+        id: `ci-${Date.now()}-${idx}`,
+        text: item.text,
+        done: false,
+      })),
+      updatedAt: Date.now(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      cards: [nextCard, ...prev.cards],
+    }));
   };
 
   const visibleCards = useMemo(() => {
@@ -520,17 +550,34 @@ export default function QuickVaultNotesWidget({
                         </button>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddingItemCardId(card.id);
-                          setNewCardItemText('');
-                        }}
-                        className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#6b7280] hover:text-[#c2410c] cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add item
-                      </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingItemCardId(card.id);
+                            setNewCardItemText('');
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#6b7280] hover:text-[#c2410c] cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add item
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => createNextDayChecklistCard(card)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            totalItems > 0 && doneCount === totalItems
+                              ? 'border-[#c2410c] bg-[#c2410c] text-[#ffffff]'
+                              : 'border-[#e5e7eb] bg-[#f8f9fa] text-[#111827] hover:border-[#c2410c] hover:text-[#c2410c]'
+                          }`}
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" />
+                          {totalItems > 0 && doneCount === totalItems
+                            ? 'Completed · New Next-Day List'
+                            : 'Next-Day Copy'}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}

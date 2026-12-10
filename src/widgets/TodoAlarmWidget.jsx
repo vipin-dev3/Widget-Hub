@@ -4,6 +4,7 @@ import {
   Bell,
   BellOff,
   Calendar,
+  CalendarPlus,
   Check,
   ChevronDown,
   ChevronUp,
@@ -32,12 +33,17 @@ import {
   triggerAndroidSystemAlarm,
 } from '../core/androidAlarmBridge';
 
-function getTodayDateString() {
+function getDateOffsetString(offsetDays = 0) {
   const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
     2,
     '0'
   )}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getTodayDateString() {
+  return getDateOffsetString(0);
 }
 
 function getRelativeTimeString(minutesFromNow) {
@@ -459,6 +465,46 @@ export default function TodoAlarmWidget({
   };
 
   const todayStr = getTodayDateString();
+  const tomorrowStr = getDateOffsetString(1);
+
+  const handlePlanNextDayList = ({ carryPending = false } = {}) => {
+    setDueDate(tomorrowStr);
+    setComposerExpanded(true);
+    setFilter('tomorrow');
+
+    if (carryPending) {
+      let carriedCount = 0;
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => {
+          if (!t.completed && t.dueDate === todayStr) {
+            carriedCount += 1;
+            const nextIso =
+              t.alertMode !== 'silent' && t.dueTime
+                ? computeTargetIso(tomorrowStr, t.dueTime)
+                : null;
+            return {
+              ...t,
+              dueDate: tomorrowStr,
+              alarmTargetIso: nextIso,
+              alarmFired: false,
+              alarmDismissed: false,
+            };
+          }
+          return t;
+        }),
+      }));
+      setStatusBanner({
+        type: 'info',
+        text: `Moved pending today tasks to Tomorrow (${tomorrowStr}).`,
+      });
+    } else {
+      setStatusBanner({
+        type: 'info',
+        text: `Planning Next-Day tasks for ${tomorrowStr}.`,
+      });
+    }
+  };
 
   // Live telemetry calculations
   const telemetry = useMemo(() => {
@@ -487,21 +533,23 @@ export default function TodoAlarmWidget({
 
   const counts = useMemo(() => {
     const today = state.tasks.filter((t) => t.dueDate === todayStr).length;
+    const tomorrow = state.tasks.filter((t) => t.dueDate === tomorrowStr).length;
     const alarms = state.tasks.filter(
       (t) => !t.completed && t.alertMode !== 'silent'
     ).length;
     const completed = state.tasks.filter((t) => t.completed).length;
-    return { all: state.tasks.length, today, alarms, completed };
-  }, [state.tasks, todayStr]);
+    return { all: state.tasks.length, today, tomorrow, alarms, completed };
+  }, [state.tasks, todayStr, tomorrowStr]);
 
   const filteredTasks = useMemo(() => {
     return state.tasks.filter((t) => {
       if (filter === 'today') return t.dueDate === todayStr;
+      if (filter === 'tomorrow') return t.dueDate === tomorrowStr;
       if (filter === 'alarms') return !t.completed && t.alertMode !== 'silent';
       if (filter === 'completed') return t.completed;
       return true;
     });
-  }, [state.tasks, filter, todayStr]);
+  }, [state.tasks, filter, todayStr, tomorrowStr]);
 
   return (
     <div className="space-y-4">
@@ -736,9 +784,35 @@ export default function TodoAlarmWidget({
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7280]">
-                  Due Date
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-[#6b7280]">
+                    Due Date
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setDueDate(todayStr)}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                        dueDate === todayStr
+                          ? 'bg-[#111827] text-[#ffffff]'
+                          : 'bg-[#f8f9fa] text-[#6b7280]'
+                      }`}
+                    >
+                      Today
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDueDate(tomorrowStr)}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                        dueDate === tomorrowStr
+                          ? 'bg-[#c2410c] text-[#ffffff]'
+                          : 'bg-[#f8f9fa] text-[#6b7280]'
+                      }`}
+                    >
+                      Tomorrow
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="date"
                   value={dueDate}
@@ -805,6 +879,7 @@ export default function TodoAlarmWidget({
           {[
             { key: 'all', label: 'All', count: counts.all },
             { key: 'today', label: 'Today', count: counts.today },
+            { key: 'tomorrow', label: 'Next Day', count: counts.tomorrow },
             { key: 'alarms', label: 'Alarms', count: counts.alarms },
             { key: 'completed', label: 'Completed', count: counts.completed },
           ].map((tab) => {
@@ -833,15 +908,25 @@ export default function TodoAlarmWidget({
           })}
         </div>
 
-        {counts.completed > 0 && (
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={clearCompleted}
-            className="shrink-0 text-xs font-semibold text-[#6b7280] hover:text-[#c2410c] cursor-pointer"
+            onClick={() => handlePlanNextDayList({ carryPending: false })}
+            className="inline-flex items-center gap-1 rounded-full border border-[#e5e7eb] bg-[#ffffff] px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:border-[#c2410c] hover:text-[#c2410c] cursor-pointer"
           >
-            Clear Completed
+            <CalendarPlus className="h-3 w-3 text-[#c2410c]" />
+            Plan Next Day
           </button>
-        )}
+          {counts.completed > 0 && (
+            <button
+              type="button"
+              onClick={clearCompleted}
+              className="shrink-0 text-xs font-semibold text-[#6b7280] hover:text-[#c2410c] cursor-pointer"
+            >
+              Clear Completed
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Task List */}
@@ -909,7 +994,11 @@ export default function TodoAlarmWidget({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleTask(task.id)}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                      >
                         <p
                           className={`text-sm font-semibold leading-snug transition-all duration-200 ${
                             task.completed
@@ -930,7 +1019,7 @@ export default function TodoAlarmWidget({
                             {task.note}
                           </p>
                         )}
-                      </div>
+                      </button>
 
                       <button
                         type="button"
