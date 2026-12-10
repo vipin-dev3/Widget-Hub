@@ -32,6 +32,7 @@ import {
   stopChime,
   triggerAndroidSystemAlarm,
 } from '../core/androidAlarmBridge';
+import { syncHomeScreenTasksWidget } from '../core/nativeWidgetBridge';
 
 function getDateOffsetString(offsetDays = 0) {
   const d = new Date();
@@ -203,27 +204,27 @@ export default function TodoAlarmWidget({
     };
   }, [widgetId]);
 
-  // Persist changes & push live summary status back to Hub
+  // Persist changes & push live summary status back to Hub & Android Home Widget
   useEffect(() => {
     if (!loaded) return;
     setWidgetState(widgetId, state);
 
-    if (typeof onUpdateSummary === 'function') {
-      const openTasks = state.tasks.filter((t) => !t.completed);
-      const nextAlarm = openTasks
-        .filter(
-          (t) =>
-            t.alertMode !== 'silent' &&
-            t.dueTime &&
-            t.alarmTargetIso &&
-            !t.alarmDismissed
-        )
-        .sort(
-          (a, b) =>
-            new Date(a.alarmTargetIso).getTime() -
-            new Date(b.alarmTargetIso).getTime()
-        )[0];
+    const openTasks = state.tasks.filter((t) => !t.completed);
+    const nextAlarm = openTasks
+      .filter(
+        (t) =>
+          t.alertMode !== 'silent' &&
+          t.dueTime &&
+          t.alarmTargetIso &&
+          !t.alarmDismissed
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.alarmTargetIso).getTime() -
+          new Date(b.alarmTargetIso).getTime()
+      )[0];
 
+    if (typeof onUpdateSummary === 'function') {
       const summaryText =
         openTasks.length === 0
           ? '0 active • All clear'
@@ -242,6 +243,15 @@ export default function TodoAlarmWidget({
         highlight: Boolean(nextAlarm),
       });
     }
+
+    syncHomeScreenTasksWidget({
+      pendingCount: openTasks.length,
+      nextAlarmLabel: nextAlarm
+        ? `Next: ${format12HourTime(nextAlarm.dueTime)}`
+        : 'No alarm',
+      topTasks: openTasks.slice(0, 3).map((t) => `• ${t.title}`),
+      widgetId,
+    });
   }, [loaded, state, widgetId, onUpdateSummary]);
 
   // Tier 1 Live Alarm Engine: 1s precision ticker for active In-App & System tasks

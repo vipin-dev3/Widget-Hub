@@ -1,4 +1,11 @@
-import { AlarmClock, FileText, StickyNote, Timer } from 'lucide-react';
+import {
+  AlarmClock,
+  FileText,
+  Quote,
+  StickyNote,
+  Target,
+  Timer,
+} from 'lucide-react';
 import TodoAlarmWidget, { TODO_DEFAULT_STATE } from '../widgets/TodoAlarmWidget';
 import FocusCadenceWidget, {
   FOCUS_DEFAULT_STATE,
@@ -9,6 +16,12 @@ import QuickVaultNotesWidget, {
 import DailyMemoWidget, {
   DAILY_MEMO_DEFAULT_STATE,
 } from '../widgets/DailyMemoWidget';
+import DailyQuoteWidget, {
+  DAILY_QUOTE_DEFAULT_STATE,
+} from '../widgets/DailyQuoteWidget';
+import HabitCounterWidget, {
+  HABIT_COUNTER_DEFAULT_STATE,
+} from '../widgets/HabitCounterWidget';
 
 /*
  * DEVELOPER TEMPLATE — Register any new widget by appending this exact 6-line object:
@@ -160,6 +173,52 @@ export const WIDGET_REGISTRY = [
         badge: `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`,
         detail: dateStr,
         highlight: false,
+      };
+    },
+  },
+  {
+    id: 'daily-quote',
+    code: '05',
+    title: 'Sticker Quote',
+    subtitle:
+      'Minimal 2×2 daily mantra & sticker quote card synced to Android home screen.',
+    category: 'Home Widget',
+    icon: Quote,
+    component: DailyQuoteWidget,
+    defaultState: DAILY_QUOTE_DEFAULT_STATE,
+    getSummary(state) {
+      const quotes = Array.isArray(state?.quotes) ? state.quotes : [];
+      const active =
+        quotes.find((q) => q.id === state?.activeId) || quotes[0] || {};
+      const text = active.text || 'Nothing but Creativity';
+      return {
+        badge: text.length > 22 ? `"${text.slice(0, 22)}…"` : `"${text}"`,
+        detail: active.author || 'Sticker Quote',
+        highlight: false,
+      };
+    },
+  },
+  {
+    id: 'habit-counter',
+    code: '06',
+    title: 'Daily Counter',
+    subtitle:
+      'Offline habit & goal tally with a 2×2 Android home widget and +1 tap.',
+    category: 'Home Widget',
+    icon: Target,
+    component: HabitCounterWidget,
+    defaultState: HABIT_COUNTER_DEFAULT_STATE,
+    getSummary(state) {
+      const counters = Array.isArray(state?.counters) ? state.counters : [];
+      const pinned =
+        counters.find((c) => c.id === state?.pinnedId) || counters[0];
+      if (!pinned) {
+        return { badge: '0/0', detail: 'Daily Counter', highlight: false };
+      }
+      return {
+        badge: `${pinned.current}/${pinned.target} ${pinned.unit || ''}`.trim(),
+        detail: pinned.label,
+        highlight: pinned.current >= pinned.target,
       };
     },
   },

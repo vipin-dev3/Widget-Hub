@@ -5,4 +5,7 @@
     <string name="package_name">com.vipindev.pocketvault</string>
     <string name="custom_url_scheme">com.vipindev.pocketvault</string>
     <string name="widget_memo_description">Clean line-by-line daily memo card synced offline from PocketVault.</string>
+    <string name="widget_tasks_description">Pending tasks and next scheduled alarm synced from PocketVault.</string>
+    <string name="widget_quote_description">Minimalist 2×2 daily sticker quote card synced from PocketVault.</string>
+    <string name="widget_counter_description">Interactive 2×2 offline habit and goal counter with +1 tap.</string>
 </resources>

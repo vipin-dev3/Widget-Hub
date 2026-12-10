@@ -27,13 +27,50 @@
         <receiver
             android:name=".PocketVaultMemoWidgetProvider"
             android:exported="true"
-            android:label="PocketVault Memo">
+            android:label="PocketVault Memo (4×3)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pocketvault_memo_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".PocketVaultTasksWidgetProvider"
+            android:exported="true"
+            android:label="PocketVault Tasks &amp; Alarm (4×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pocketvault_tasks_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".PocketVaultQuoteWidgetProvider"
+            android:exported="true"
+            android:label="PocketVault Sticker Quote (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pocketvault_quote_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".PocketVaultCounterWidgetProvider"
+            android:exported="true"
+            android:label="PocketVault Daily Counter (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.vipindev.pocketvault.ACTION_INCREMENT_COUNTER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pocketvault_counter_widget_info" />
         </receiver>
 
         <provider
