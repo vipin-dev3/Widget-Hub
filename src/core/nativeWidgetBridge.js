@@ -70,7 +70,7 @@ export async function syncHomeScreenTasksWidget({
   widgetId = 'todo-alarm',
 } = {}) {
   const cleanTasks = Array.isArray(topTasks)
-    ? topTasks.slice(0, 3).map((t) => String(t).trim()).filter(Boolean)
+    ? topTasks.slice(0, 4).map((t) => String(t).trim()).filter(Boolean)
     : [];
   return callBridge('updateTasksWidget', {
     pendingCount: Number(pendingCount) || 0,

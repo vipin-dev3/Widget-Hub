@@ -33,6 +33,7 @@ import {
   triggerAndroidSystemAlarm,
 } from '../core/androidAlarmBridge';
 import { syncHomeScreenTasksWidget } from '../core/nativeWidgetBridge';
+import { buildTasksBridgePayload } from '../core/widgetSync';
 
 function getDateOffsetString(offsetDays = 0) {
   const d = new Date();
@@ -244,14 +245,7 @@ export default function TodoAlarmWidget({
       });
     }
 
-    syncHomeScreenTasksWidget({
-      pendingCount: openTasks.length,
-      nextAlarmLabel: nextAlarm
-        ? `Next: ${format12HourTime(nextAlarm.dueTime)}`
-        : 'No alarm',
-      topTasks: openTasks.slice(0, 3).map((t) => `• ${t.title}`),
-      widgetId,
-    });
+    syncHomeScreenTasksWidget(buildTasksBridgePayload(state.tasks));
   }, [loaded, state, widgetId, onUpdateSummary]);
 
   // Tier 1 Live Alarm Engine: 1s precision ticker for active In-App & System tasks

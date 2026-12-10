@@ -65,7 +65,7 @@ public class HomeWidgetBridgePlugin extends Plugin {
             .putString(KEY_MEMO_TOMORROW_TEXT, tomorrowText)
             .putString(KEY_MEMO_TOMORROW_LABEL, tomorrowLabel)
             .putString(KEY_MEMO_PIN_MODE, pinMode)
-            .apply();
+            .commit();
 
         PocketVaultMemoWidgetProvider.refreshAllWidgets(getContext());
 
@@ -85,7 +85,7 @@ public class HomeWidgetBridgePlugin extends Plugin {
             .putInt(KEY_TASKS_PENDING, pendingCount != null ? pendingCount : 0)
             .putString(KEY_TASKS_ALARM, nextAlarmLabel)
             .putString(KEY_TASKS_TEXT, tasksText)
-            .apply();
+            .commit();
 
         PocketVaultTasksWidgetProvider.refreshAllWidgets(getContext());
 
@@ -103,7 +103,7 @@ public class HomeWidgetBridgePlugin extends Plugin {
         prefs.edit()
             .putString(KEY_QUOTE_TEXT, quote)
             .putString(KEY_QUOTE_AUTHOR, author)
-            .apply();
+            .commit();
 
         PocketVaultQuoteWidgetProvider.refreshAllWidgets(getContext());
 
@@ -132,7 +132,7 @@ public class HomeWidgetBridgePlugin extends Plugin {
             .putString(KEY_COUNTER_UNIT, unit)
             .putString(KEY_COUNTER_DATE, dateKey)
             .putLong(KEY_COUNTER_UPDATED_AT, updatedAt)
-            .apply();
+            .commit();
 
         PocketVaultCounterWidgetProvider.refreshAllWidgets(getContext());
 
@@ -157,7 +157,7 @@ public class HomeWidgetBridgePlugin extends Plugin {
         SharedPreferences prefs = PocketVaultWidgetUtils.getPrefs(getContext());
         String widgetId = prefs.getString(KEY_PENDING_WIDGET, null);
         if (widgetId != null) {
-            prefs.edit().remove(KEY_PENDING_WIDGET).apply();
+            prefs.edit().remove(KEY_PENDING_WIDGET).commit();
         }
         JSObject result = new JSObject();
         result.put("widgetId", widgetId);

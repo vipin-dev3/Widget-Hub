@@ -154,6 +154,68 @@ export function buildMemoBridgePayload(memoState) {
   };
 }
 
+/**
+ * Builds the 4x2 Tasks & Alarm home widget payload, keeping completed tasks
+ * visible with a "✓ " prefix so checkmarks render directly on the home screen.
+ */
+export function buildTasksBridgePayload(tasks = []) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const openTasks = list.filter((t) => !t.completed);
+  const doneTasks = list.filter((t) => t.completed);
+
+  const nextAlarm = openTasks
+    .filter(
+      (t) =>
+        t.alertMode !== 'silent' &&
+        t.dueTime &&
+        t.alarmTargetIso &&
+        !t.alarmDismissed
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.alarmTargetIso).getTime() -
+        new Date(b.alarmTargetIso).getTime()
+    )[0];
+
+  const lines = [
+    ...openTasks.slice(0, 3).map((t) => `• ${t.title}`),
+    ...doneTasks.map((t) => `✓ ${t.title}`),
+  ].slice(0, 4);
+
+  return {
+    pendingCount: openTasks.length,
+    nextAlarmLabel: nextAlarm
+      ? `Next: ${format12HourTime(nextAlarm.dueTime)}`
+      : 'No alarm',
+    topTasks: lines,
+    widgetId: 'todo-alarm',
+  };
+}
+
+/**
+ * Formats a pinned Quick Vault Notes checklist card into the 4x3 Memo widget payload.
+ */
+export function buildChecklistCardMemoPayload(card) {
+  const todayKey = getLocalDateKey(0);
+  const label = formatLocalDateLabel(todayKey);
+  const lines = (card?.items || [])
+    .map((item) => (item.done ? `✓ ${item.text}` : String(item.text || '')))
+    .filter(Boolean);
+
+  return {
+    lines,
+    dateLabel: `${card?.title || 'Checklist'} · ${label}`,
+    todayKey,
+    todayLines: lines,
+    todayLabel: `${card?.title || 'Checklist'} · ${label}`,
+    tomorrowKey: getLocalDateKey(1),
+    tomorrowLines: [],
+    tomorrowLabel: formatLocalDateLabel(getLocalDateKey(1)),
+    pinMode: 'explicit',
+    widgetId: 'quick-vault-notes',
+  };
+}
+
 let syncInFlight = null;
 
 /**
@@ -167,43 +229,34 @@ export async function syncAllHomeScreenWidgets() {
   syncInFlight = (async () => {
     try {
       const todayKey = getLocalDateKey(0);
-      const [memoState, todoState, quoteState, counterState, nativeCounter] =
+      const [memoState, notesState, todoState, quoteState, counterState, nativeCounter] =
         await Promise.all([
           getWidgetState('daily-memo', null),
+          getWidgetState('quick-vault-notes', null),
           getWidgetState('todo-alarm', null),
           getWidgetState('daily-quote', null),
           getWidgetState('habit-counter', null),
           readNativeCounterState(),
         ]);
 
-      if (memoState) {
+      const pinnedChecklistCard = Array.isArray(notesState?.cards)
+        ? notesState.cards.find(
+            (c) => c.type === 'checklist' && c.syncToHomeWidget
+          )
+        : null;
+
+      if (pinnedChecklistCard) {
+        await syncHomeScreenMemoWidget(
+          buildChecklistCardMemoPayload(pinnedChecklistCard)
+        );
+      } else if (memoState) {
         await syncHomeScreenMemoWidget(buildMemoBridgePayload(memoState));
       }
 
       if (todoState && Array.isArray(todoState.tasks)) {
-        const openTasks = todoState.tasks.filter((t) => !t.completed);
-        const nextAlarm = openTasks
-          .filter(
-            (t) =>
-              t.alertMode !== 'silent' &&
-              t.dueTime &&
-              t.alarmTargetIso &&
-              !t.alarmDismissed
-          )
-          .sort(
-            (a, b) =>
-              new Date(a.alarmTargetIso).getTime() -
-              new Date(b.alarmTargetIso).getTime()
-          )[0];
-
-        await syncHomeScreenTasksWidget({
-          pendingCount: openTasks.length,
-          nextAlarmLabel: nextAlarm
-            ? `Next: ${format12HourTime(nextAlarm.dueTime)}`
-            : 'No alarm',
-          topTasks: openTasks.slice(0, 3).map((t) => `• ${t.title}`),
-          widgetId: 'todo-alarm',
-        });
+        await syncHomeScreenTasksWidget(
+          buildTasksBridgePayload(todoState.tasks)
+        );
       }
 
       if (quoteState && Array.isArray(quoteState.quotes) && quoteState.quotes.length > 0) {

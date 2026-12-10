@@ -23,14 +23,16 @@ public class PocketVaultMemoWidgetProvider extends AppWidgetProvider {
         "Llm sql";
 
     public static void refreshAllWidgets(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        ComponentName component = new ComponentName(context, PocketVaultMemoWidgetProvider.class);
+        Context appCtx = context.getApplicationContext();
+        AppWidgetManager manager = AppWidgetManager.getInstance(appCtx);
+        ComponentName component = new ComponentName(appCtx, PocketVaultMemoWidgetProvider.class);
         int[] ids = manager.getAppWidgetIds(component);
         if (ids != null && ids.length > 0) {
             for (int appWidgetId : ids) {
-                updateAppWidget(context, manager, appWidgetId);
+                updateAppWidget(appCtx, manager, appWidgetId);
             }
         }
+        PocketVaultWidgetUtils.broadcastWidgetUpdate(appCtx, PocketVaultMemoWidgetProvider.class);
     }
 
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
@@ -68,7 +70,7 @@ public class PocketVaultMemoWidgetProvider extends AppWidgetProvider {
         }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_pocketvault_memo);
-        views.setTextViewText(R.id.widget_memo_lines, memoText);
+        views.setTextViewText(R.id.widget_memo_lines, PocketVaultWidgetUtils.formatCheckableLines(memoText));
         views.setTextViewText(R.id.widget_memo_date, dateLabel);
 
         views.setOnClickPendingIntent(

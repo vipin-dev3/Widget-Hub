@@ -10,14 +10,16 @@ import android.widget.RemoteViews;
 public class PocketVaultTasksWidgetProvider extends AppWidgetProvider {
 
     public static void refreshAllWidgets(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        ComponentName component = new ComponentName(context, PocketVaultTasksWidgetProvider.class);
+        Context appCtx = context.getApplicationContext();
+        AppWidgetManager manager = AppWidgetManager.getInstance(appCtx);
+        ComponentName component = new ComponentName(appCtx, PocketVaultTasksWidgetProvider.class);
         int[] ids = manager.getAppWidgetIds(component);
         if (ids != null && ids.length > 0) {
             for (int appWidgetId : ids) {
-                updateAppWidget(context, manager, appWidgetId);
+                updateAppWidget(appCtx, manager, appWidgetId);
             }
         }
+        PocketVaultWidgetUtils.broadcastWidgetUpdate(appCtx, PocketVaultTasksWidgetProvider.class);
     }
 
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
@@ -36,7 +38,7 @@ public class PocketVaultTasksWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_pocketvault_tasks);
         views.setTextViewText(R.id.widget_tasks_count, pendingCount + " PENDING");
         views.setTextViewText(R.id.widget_tasks_alarm, alarmLabel);
-        views.setTextViewText(R.id.widget_tasks_list, tasksText);
+        views.setTextViewText(R.id.widget_tasks_list, PocketVaultWidgetUtils.formatCheckableLines(tasksText));
 
         views.setOnClickPendingIntent(
             R.id.widget_tasks_root,

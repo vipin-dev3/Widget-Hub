@@ -8,10 +8,13 @@ import {
   Pin,
   Plus,
   Search,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
 import { getWidgetState, setWidgetState } from '../core/db';
+import { syncHomeScreenMemoWidget } from '../core/nativeWidgetBridge';
+import { buildChecklistCardMemoPayload } from '../core/widgetSync';
 
 export const NOTES_DEFAULT_STATE = {
   cards: [
@@ -78,6 +81,13 @@ export default function QuickVaultNotesWidget({
     if (!loaded) return;
     setWidgetState(widgetId, state);
 
+    const syncedChecklist = (state.cards || []).find(
+      (c) => c.type === 'checklist' && c.syncToHomeWidget
+    );
+    if (syncedChecklist) {
+      syncHomeScreenMemoWidget(buildChecklistCardMemoPayload(syncedChecklist));
+    }
+
     if (typeof onUpdateSummary === 'function') {
       const cards = Array.isArray(state.cards) ? state.cards : [];
       const pinnedCount = cards.filter((c) => c.pinned).length;
@@ -136,6 +146,22 @@ export default function QuickVaultNotesWidget({
       cards: prev.cards.map((c) =>
         c.id === id ? { ...c, pinned: !c.pinned, updatedAt: Date.now() } : c
       ),
+    }));
+  };
+
+  const toggleSyncToHomeWidget = (id) => {
+    setState((prev) => ({
+      ...prev,
+      cards: prev.cards.map((c) => {
+        if (c.id === id) {
+          return {
+            ...c,
+            syncToHomeWidget: !c.syncToHomeWidget,
+            updatedAt: Date.now(),
+          };
+        }
+        return c.syncToHomeWidget ? { ...c, syncToHomeWidget: false } : c;
+      }),
     }));
   };
 
@@ -445,6 +471,29 @@ export default function QuickVaultNotesWidget({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
+                    {card.type === 'checklist' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSyncToHomeWidget(card.id)}
+                        aria-label={
+                          card.syncToHomeWidget
+                            ? 'Synced to Home Widget'
+                            : 'Sync checklist to Home Widget'
+                        }
+                        title={
+                          card.syncToHomeWidget
+                            ? 'Synced to Android Home Widget'
+                            : 'Send this checklist to Android Home Widget'
+                        }
+                        className={`rounded-md p-1.5 hover:bg-[#f8f9fa] cursor-pointer ${
+                          card.syncToHomeWidget
+                            ? 'text-[#c2410c]'
+                            : 'text-[#6b7280]'
+                        }`}
+                      >
+                        <Smartphone className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleCopyCard(card)}
