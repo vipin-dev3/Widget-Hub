@@ -360,9 +360,11 @@ export async function sendLocalNotification(title, options = {}) {
       return false;
     }
 
+    const baseUrl =
+      (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
     const payload = {
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      icon: `${baseUrl}icon-192.png`,
+      badge: `${baseUrl}icon-192.png`,
       renotify: true,
       ...options,
     };
