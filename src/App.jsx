@@ -5,6 +5,7 @@ import DataBackupModal from './components/DataBackupModal';
 import { getWidgetById } from './core/widgetRegistry';
 import { setWidgetSummary, subscribeToStorage } from './core/db';
 import { consumePendingNativeWidgetRoute } from './core/nativeWidgetBridge';
+import { syncAllHomeScreenWidgets } from './core/widgetSync';
 
 function readWidgetIdFromUrl() {
   if (typeof window === 'undefined') return null;
@@ -85,13 +86,30 @@ export default function App({ swCached = false }) {
     };
   }, []);
 
-  // Remount active widget cleanly if a full JSON backup import occurs
+  // Remount active widget cleanly if a full JSON backup import occurs & re-sync all Android home widgets
   useEffect(() => {
-    return subscribeToStorage((detail) => {
+    syncAllHomeScreenWidgets();
+
+    const unsub = subscribeToStorage((detail) => {
       if (detail?.widgetId === null) {
         setImportRevision((r) => r + 1);
+        syncAllHomeScreenWidgets();
       }
     });
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncAllHomeScreenWidgets();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncAllHomeScreenWidgets);
+
+    return () => {
+      unsub();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncAllHomeScreenWidgets);
+    };
   }, []);
 
   // Handle deep-links from Android Home Screen AppWidget taps

@@ -3,6 +3,7 @@ package com.vipindev.pocketvault;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,10 +13,26 @@ public class PocketVaultCounterWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_INCREMENT = "com.vipindev.pocketvault.ACTION_INCREMENT_COUNTER";
 
+    public static void refreshAllWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        ComponentName component = new ComponentName(context, PocketVaultCounterWidgetProvider.class);
+        int[] ids = manager.getAppWidgetIds(component);
+        if (ids != null && ids.length > 0) {
+            for (int appWidgetId : ids) {
+                updateAppWidget(context, manager, appWidgetId);
+            }
+        }
+    }
+
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         SharedPreferences prefs = PocketVaultWidgetUtils.getPrefs(context);
+        String deviceToday = PocketVaultWidgetUtils.todayDateKey();
+        String savedDate = prefs.getString(HomeWidgetBridgePlugin.KEY_COUNTER_DATE, deviceToday);
+
         String label = prefs.getString(HomeWidgetBridgePlugin.KEY_COUNTER_LABEL, "Hydration");
-        int current = prefs.getInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, 3);
+        int current = deviceToday.equals(savedDate)
+            ? prefs.getInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, 3)
+            : 0;
         int target = Math.max(1, prefs.getInt(HomeWidgetBridgePlugin.KEY_COUNTER_TARGET, 8));
         String unit = prefs.getString(HomeWidgetBridgePlugin.KEY_COUNTER_UNIT, "cups");
 
@@ -49,9 +66,19 @@ public class PocketVaultCounterWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         if (intent != null && ACTION_INCREMENT.equals(intent.getAction())) {
             SharedPreferences prefs = PocketVaultWidgetUtils.getPrefs(context);
-            int current = prefs.getInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, 0);
-            prefs.edit().putInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, current + 1).apply();
-            PocketVaultWidgetUtils.broadcastWidgetUpdate(context, PocketVaultCounterWidgetProvider.class);
+            String deviceToday = PocketVaultWidgetUtils.todayDateKey();
+            String savedDate = prefs.getString(HomeWidgetBridgePlugin.KEY_COUNTER_DATE, "");
+            int current = deviceToday.equals(savedDate)
+                ? prefs.getInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, 0)
+                : 0;
+
+            prefs.edit()
+                .putInt(HomeWidgetBridgePlugin.KEY_COUNTER_CURRENT, current + 1)
+                .putString(HomeWidgetBridgePlugin.KEY_COUNTER_DATE, deviceToday)
+                .putLong(HomeWidgetBridgePlugin.KEY_COUNTER_UPDATED_AT, System.currentTimeMillis())
+                .apply();
+
+            refreshAllWidgets(context);
         }
     }
 

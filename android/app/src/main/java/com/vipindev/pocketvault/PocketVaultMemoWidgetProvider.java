@@ -1,16 +1,12 @@
 package com.vipindev.pocketvault;
 
-import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.RemoteViews;
-import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Locale;
 
 public class PocketVaultMemoWidgetProvider extends AppWidgetProvider {
 
@@ -38,18 +34,35 @@ public class PocketVaultMemoWidgetProvider extends AppWidgetProvider {
     }
 
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
-        SharedPreferences prefs = context.getSharedPreferences(
-            HomeWidgetBridgePlugin.PREFS_NAME,
-            Context.MODE_PRIVATE
-        );
+        SharedPreferences prefs = PocketVaultWidgetUtils.getPrefs(context);
+        String deviceToday = PocketVaultWidgetUtils.todayDateKey();
+        String defaultDate = PocketVaultWidgetUtils.formatDateLabel(new Date());
 
-        String memoText = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TEXT, DEFAULT_MEMO_TEXT);
-        if (memoText == null || memoText.trim().isEmpty()) {
-            memoText = "Tap to add lines in PocketVault";
+        String pinMode = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_PIN_MODE, "auto");
+        String todayKey = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TODAY_KEY, "");
+        String tomorrowKey = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TOMORROW_KEY, "");
+
+        String memoText;
+        String dateLabel;
+
+        if ("explicit".equals(pinMode)) {
+            memoText = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TEXT, DEFAULT_MEMO_TEXT);
+            dateLabel = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_DATE, defaultDate);
+        } else if (deviceToday.equals(tomorrowKey) && prefs.contains(HomeWidgetBridgePlugin.KEY_MEMO_TOMORROW_TEXT)) {
+            // Midnight rollover: automatically display pre-planned Next Day list
+            memoText = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TOMORROW_TEXT, "");
+            dateLabel = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TOMORROW_LABEL, defaultDate);
+        } else if (deviceToday.equals(todayKey) && prefs.contains(HomeWidgetBridgePlugin.KEY_MEMO_TODAY_TEXT)) {
+            memoText = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TODAY_TEXT, "");
+            dateLabel = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TODAY_LABEL, defaultDate);
+        } else {
+            memoText = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_TEXT, DEFAULT_MEMO_TEXT);
+            dateLabel = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_DATE, defaultDate);
         }
 
-        String defaultDate = new SimpleDateFormat("MMM d, yyyy", Locale.US).format(new Date());
-        String dateLabel = prefs.getString(HomeWidgetBridgePlugin.KEY_MEMO_DATE, defaultDate);
+        if (memoText == null || memoText.trim().isEmpty()) {
+            memoText = "Tap to plan your items in PocketVault";
+        }
         if (dateLabel == null || dateLabel.trim().isEmpty()) {
             dateLabel = defaultDate;
         }
@@ -58,19 +71,10 @@ public class PocketVaultMemoWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_memo_lines, memoText);
         views.setTextViewText(R.id.widget_memo_date, dateLabel);
 
-        Intent launchIntent = new Intent(context, MainActivity.class);
-        launchIntent.setAction("com.vipindev.pocketvault.OPEN_WIDGET");
-        launchIntent.putExtra("widgetId", "daily-memo");
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-            context,
-            appWidgetId,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        views.setOnClickPendingIntent(
+            R.id.widget_memo_root,
+            PocketVaultWidgetUtils.createOpenWidgetIntent(context, 1000 + appWidgetId, "daily-memo")
         );
-
-        views.setOnClickPendingIntent(R.id.widget_memo_root, pendingIntent);
         appWidgetManager.updateAppWidget(appWidgetId, views);
     }
 

@@ -27,19 +27,35 @@ async function callBridge(method, payload) {
 }
 
 /**
- * Syncs the Daily Memo lines and date stamp to the Android 4x3 Memo widget.
+ * Syncs the Daily Memo lines, date stamp, and today/tomorrow payload for automatic midnight rollover.
  */
 export async function syncHomeScreenMemoWidget({
   lines = [],
   dateLabel = '',
+  todayKey = '',
+  todayLines = [],
+  todayLabel = '',
+  tomorrowKey = '',
+  tomorrowLines = [],
+  tomorrowLabel = '',
+  pinMode = 'auto',
   widgetId = 'daily-memo',
 } = {}) {
-  const cleanLines = Array.isArray(lines)
-    ? lines.map((l) => String(l).trim()).filter(Boolean)
-    : [];
+  const clean = (arr) =>
+    Array.isArray(arr)
+      ? arr.map((l) => String(l).trim()).filter(Boolean).join('\n')
+      : '';
+
   return callBridge('updateMemoWidget', {
-    text: cleanLines.join('\n'),
+    text: clean(lines),
     dateLabel: String(dateLabel || ''),
+    todayKey: String(todayKey || ''),
+    todayText: clean(todayLines),
+    todayLabel: String(todayLabel || dateLabel || ''),
+    tomorrowKey: String(tomorrowKey || ''),
+    tomorrowText: clean(tomorrowLines),
+    tomorrowLabel: String(tomorrowLabel || ''),
+    pinMode: String(pinMode || 'auto'),
     widgetId: String(widgetId || 'daily-memo'),
   });
 }
@@ -88,6 +104,8 @@ export async function syncHomeScreenCounterWidget({
   current = 0,
   target = 8,
   unit = '',
+  dateKey = '',
+  updatedAt = Date.now(),
   widgetId = 'habit-counter',
 } = {}) {
   return callBridge('updateCounterWidget', {
@@ -96,6 +114,8 @@ export async function syncHomeScreenCounterWidget({
     current: Number(current) || 0,
     target: Math.max(1, Number(target) || 1),
     unit: String(unit || ''),
+    dateKey: String(dateKey || ''),
+    updatedAt: Number(updatedAt) || Date.now(),
     widgetId: String(widgetId || 'habit-counter'),
   });
 }

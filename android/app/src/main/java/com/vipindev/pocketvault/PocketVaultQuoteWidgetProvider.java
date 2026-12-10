@@ -2,11 +2,23 @@ package com.vipindev.pocketvault;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.widget.RemoteViews;
 
 public class PocketVaultQuoteWidgetProvider extends AppWidgetProvider {
+
+    public static void refreshAllWidgets(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        ComponentName component = new ComponentName(context, PocketVaultQuoteWidgetProvider.class);
+        int[] ids = manager.getAppWidgetIds(component);
+        if (ids != null && ids.length > 0) {
+            for (int appWidgetId : ids) {
+                updateAppWidget(context, manager, appWidgetId);
+            }
+        }
+    }
 
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         SharedPreferences prefs = PocketVaultWidgetUtils.getPrefs(context);

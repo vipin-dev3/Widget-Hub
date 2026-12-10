@@ -16,6 +16,7 @@ import {
   isNativeAndroidApp,
   syncHomeScreenMemoWidget,
 } from '../core/nativeWidgetBridge';
+import { buildMemoBridgePayload } from '../core/widgetSync';
 import { copyToClipboardSafe } from '../core/androidAlarmBridge';
 
 function getDateKey(offsetDays = 0) {
@@ -195,16 +196,7 @@ export default function DailyMemoWidget({
       });
     }
 
-    const pinnedList = state.listsByDate[pinnedDateKey] || { items: [] };
-    const widgetLines = pinnedList.items
-      .filter((item) => !(state.hideCompletedOnWidget && item.done))
-      .map((item) => (item.done ? `✓ ${item.text}` : item.text));
-
-    syncHomeScreenMemoWidget({
-      lines: widgetLines,
-      dateLabel: formatDateKeyLabel(pinnedDateKey),
-      widgetId,
-    }).then((res) => {
+    syncHomeScreenMemoWidget(buildMemoBridgePayload(state)).then((res) => {
       if (res.synced) {
         setSyncBanner(
           `Home widget synced (${formatDateKeyLabel(pinnedDateKey)})`

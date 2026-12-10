@@ -6,6 +6,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public final class PocketVaultWidgetUtils {
 
@@ -15,6 +18,14 @@ public final class PocketVaultWidgetUtils {
 
     public static SharedPreferences getPrefs(Context context) {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static String todayDateKey() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    public static String formatDateLabel(Date date) {
+        return new SimpleDateFormat("MMM d, yyyy", Locale.US).format(date);
     }
 
     public static PendingIntent createOpenWidgetIntent(Context context, int requestCode, String widgetId) {

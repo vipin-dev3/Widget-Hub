@@ -13,17 +13,10 @@ import {
   readNativeCounterState,
   syncHomeScreenCounterWidget,
 } from '../core/nativeWidgetBridge';
-
-function getTodayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-    2,
-    '0'
-  )}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { getLocalDateKey, reconcileCounterState } from '../core/widgetSync';
 
 export const HABIT_COUNTER_DEFAULT_STATE = {
-  lastResetDate: getTodayKey(),
+  lastResetDate: getLocalDateKey(0),
   pinnedId: 'c-water',
   counters: [
     { id: 'c-water', label: 'Hydration', current: 3, target: 8, unit: 'cups' },
@@ -47,45 +40,47 @@ export default function HabitCounterWidget({
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getWidgetState(widgetId, HABIT_COUNTER_DEFAULT_STATE),
-      readNativeCounterState(),
-    ]).then(([saved, nativeCounter]) => {
-      if (!active) return;
-      const todayKey = getTodayKey();
-      const base =
-        saved && Array.isArray(saved.counters) && saved.counters.length > 0
-          ? saved
-          : HABIT_COUNTER_DEFAULT_STATE;
+    const syncFromStorageAndNative = () => {
+      Promise.all([
+        getWidgetState(widgetId, HABIT_COUNTER_DEFAULT_STATE),
+        readNativeCounterState(),
+      ]).then(([saved, nativeCounter]) => {
+        if (!active) return;
+        const todayKey = getLocalDateKey(0);
+        const base =
+          saved && Array.isArray(saved.counters) && saved.counters.length > 0
+            ? saved
+            : HABIT_COUNTER_DEFAULT_STATE;
 
-      // Auto-reset counters on a new calendar day while keeping targets
-      let counters =
-        base.lastResetDate && base.lastResetDate !== todayKey
-          ? base.counters.map((c) => ({ ...c, current: 0 }))
-          : base.counters;
-
-      // Reconcile any +1 taps made directly from the Android Home Screen widget
-      if (
-        nativeCounter &&
-        nativeCounter.counterId &&
-        typeof nativeCounter.current === 'number'
-      ) {
-        counters = counters.map((c) =>
-          c.id === nativeCounter.counterId
-            ? { ...c, current: nativeCounter.current }
-            : c
+        const reconciled = reconcileCounterState(
+          {
+            lastResetDate: base.lastResetDate || todayKey,
+            pinnedId: base.pinnedId || base.counters[0].id,
+            counters: base.counters,
+          },
+          nativeCounter,
+          todayKey
         );
-      }
 
-      setState({
-        lastResetDate: todayKey,
-        pinnedId: base.pinnedId || counters[0].id,
-        counters,
+        setState(reconciled.state);
+        setLoaded(true);
       });
-      setLoaded(true);
-    });
+    };
+
+    syncFromStorageAndNative();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncFromStorageAndNative();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncFromStorageAndNative);
+
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncFromStorageAndNative);
     };
   }, [widgetId]);
 
@@ -115,24 +110,30 @@ export default function HabitCounterWidget({
       current: pinnedCounter.current,
       target: pinnedCounter.target,
       unit: pinnedCounter.unit,
+      dateKey: getLocalDateKey(0),
+      updatedAt: Number(pinnedCounter.updatedAt || Date.now()),
       widgetId,
     });
   }, [loaded, state, pinnedCounter, widgetId, onUpdateSummary]);
 
   const adjustCounter = (id, delta) => {
+    const now = Date.now();
     setState((prev) => ({
       ...prev,
       counters: prev.counters.map((c) =>
-        c.id === id ? { ...c, current: Math.max(0, c.current + delta) } : c
+        c.id === id
+          ? { ...c, current: Math.max(0, c.current + delta), updatedAt: now }
+          : c
       ),
     }));
   };
 
   const resetCounter = (id) => {
+    const now = Date.now();
     setState((prev) => ({
       ...prev,
       counters: prev.counters.map((c) =>
-        c.id === id ? { ...c, current: 0 } : c
+        c.id === id ? { ...c, current: 0, updatedAt: now } : c
       ),
     }));
   };
